@@ -1,2 +1,42 @@
 # HyperLife
-This repository will contain code for various implementations of higher dimensional cellular automata. Typically rulesets will follow the principals of Conway's Game of Life, but more complicated automata may be implemented.
+
+Life-like cellular automata in any number of dimensions. Rules follow the
+principles of Conway's Game of Life: a cell is born or survives depending on
+how many of its `3**ndim - 1` neighbours are alive, on a world that wraps
+around at every edge.
+
+## Install
+
+```sh
+pip install -e .            # the engine, needs only numpy
+pip install -e ".[plot]"    # plus matplotlib views and mp4 output
+pip install -e ".[dev]"     # plus pytest, ruff and mypy
+```
+
+## Use
+
+```python
+from hyperlife import Conway
+
+life = Conway(shape=(20, 20, 20, 20), prob=0.2, rule=(5, 6, 8, 8), seed=1)
+life.run(50)  # stops early if the world dies or freezes
+life.population  # living cells now
+life.history  # every generation, as arrays of 0s and 1s
+```
+
+A rule is a string such as `"B3/S23"`, or `"B6-8/S5,9-11"` once counts pass
+9, or four numbers `(survive_low, survive_high, birth_low, birth_high)`.
+
+## Layout
+
+- `hyperlife/engine.py`: the vectorised engine, `Conway`, `step`, `count_neighbours`
+- `hyperlife/rules.py`: `Rule` and its notations
+- `hyperlife/lifeplotter.py`: 2D, 3D and 4D views and an mp4 writer
+- `scripts/`: rule sweeps and rendering examples
+- `cpp/`: an experimental C++ port of 2D Life
+
+## Develop
+
+```sh
+ruff check . && ruff format --check . && mypy && pytest
+```
