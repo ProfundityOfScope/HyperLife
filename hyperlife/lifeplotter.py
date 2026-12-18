@@ -99,8 +99,8 @@ def view_shadow(world: World, axis: int = -1) -> Figure:
     axis
         The axis to look along.
     """
-    alive = np.moveaxis(world.astype(bool), axis, -1)
-    alive = alive.any(axis=tuple(range(2, alive.ndim - 1)))
+    cells = np.moveaxis(world.astype(bool), axis, -1)
+    alive: NDArray[np.bool_] = np.asarray(cells.any(axis=tuple(range(2, cells.ndim - 1))))
     depth = np.argmax(alive, axis=-1) / max(alive.shape[-1] - 1, 1)
     image = matplotlib.colormaps[COLORMAP](1.0 - depth)
     image[~alive.any(axis=-1)] = (0.0, 0.0, 0.0, 1.0)
@@ -123,7 +123,8 @@ def view_4d(world: World, view: View = (None, None)) -> Figure:
     """
     alive = world.astype(bool)
     depth = np.argmax(alive, axis=0) / max(alive.shape[0] - 1, 1)
-    return _draw_voxels(alive.any(axis=0), matplotlib.colormaps[COLORMAP](depth), view)
+    filled: NDArray[np.bool_] = np.asarray(alive.any(axis=0))
+    return _draw_voxels(filled, matplotlib.colormaps[COLORMAP](depth), view)
 
 
 def view_world(world: World, view: View = (None, None)) -> Figure:

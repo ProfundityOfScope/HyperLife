@@ -8,8 +8,9 @@ import imageio
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
-from hyperlife import Conway
+from hyperlife import Conway, World
 from hyperlife import lifeplotter as lp
 
 SIDE = lp.FIGURE_INCHES * lp.FIGURE_DPI
@@ -30,7 +31,7 @@ def test_view_world_rejects_other_dimensions() -> None:
         lp.view_world(np.zeros((3,) * 5, dtype=np.uint8))
 
 
-def shadow_pixels(world: np.ndarray, axis: int = -1) -> np.ndarray:
+def shadow_pixels(world: World, axis: int = -1) -> NDArray[np.float64]:
     fig = lp.view_shadow(world, axis)
     pixels = np.asarray(fig.axes[0].images[0].get_array())
     plt.close(fig)
