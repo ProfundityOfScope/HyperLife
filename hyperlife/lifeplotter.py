@@ -45,6 +45,9 @@ FIGURE_DPI = 100
 VOXEL_LIMIT = 32**3
 """Largest 3D world, in cells, that `view_world` draws as cubes."""
 
+_FrameArgs = tuple[World, int, str, View, int | None]
+"""The arguments of `render_frame`, packed for a worker process."""
+
 COLORMAP = "viridis"
 BACKGROUND = "black"
 
@@ -82,7 +85,7 @@ def view_2d(world: World) -> Figure:
     return _draw_image(np.stack([alive, alive, alive, np.ones_like(alive)], axis=-1).astype(float))
 
 
-def view_shadow(world: World, axis: int = -1) -> Figure:
+def view_shadow(world: World, axis: int = -1, thickness: int | None = None) -> Figure:
     """Draw a world of three or more dimensions as a picture down one axis.
 
     Each pixel stands for a column of cells along ``axis``. It is black if
@@ -98,8 +101,13 @@ def view_shadow(world: World, axis: int = -1) -> Figure:
         The world to draw.
     axis
         The axis to look along.
+    thickness
+        Draw only the first ``thickness`` layers along ``axis``. A deep world
+        seen whole has a living cell in nearly every column, so its shadow is
+        a wash of colour; a slab a dozen or so layers thick shows the
+        individual objects. ``None`` draws the whole depth.
     """
-    cells = np.moveaxis(world.astype(bool), axis, -1)
+    cells = np.moveaxis(world.astype(bool), axis, -1)[..., :thickness]
     alive: NDArray[np.bool_] = np.asarray(cells.any(axis=tuple(range(2, cells.ndim - 1))))
     depth = np.argmax(alive, axis=-1) / max(alive.shape[-1] - 1, 1)
     image = matplotlib.colormaps[COLORMAP](1.0 - depth)
@@ -127,7 +135,7 @@ def view_4d(world: World, view: View = (None, None)) -> Figure:
     return _draw_voxels(filled, matplotlib.colormaps[COLORMAP](depth), view)
 
 
-def view_world(world: World, view: View = (None, None)) -> Figure:
+def view_world(world: World, view: View = (None, None), thickness: int | None = None) -> Figure:
     """Draw a 2D, 3D or 4D world with the view that suits its dimension.
 
     Parameters
@@ -137,6 +145,9 @@ def view_world(world: World, view: View = (None, None)) -> Figure:
         drawn as a shadow instead of as cubes.
     view
         Camera elevation and azimuth for the views made of cubes.
+    thickness
+        Number of layers to include when a 3D world is drawn as a shadow;
+        see `view_shadow`.
 
     Returns
     -------
@@ -146,7 +157,9 @@ def view_world(world: World, view: View = (None, None)) -> Figure:
     if world.ndim == 2:
         return view_2d(world)
     if world.ndim == 3:
-        return view_3d(world, view) if world.size <= VOXEL_LIMIT else view_shadow(world)
+        if world.size <= VOXEL_LIMIT:
+            return view_3d(world, view)
+        return view_shadow(world, thickness=thickness)
     if world.ndim == 4:
         return view_4d(world, view)
     raise ValueError(f"no view for a {world.ndim}D world; only 2D, 3D and 4D can be drawn")
@@ -165,6 +178,7 @@ def render_frame(
     generation: int = 0,
     title: str = "",
     view: View = (None, None),
+    thickness: int | None = None,
 ) -> NDArray[np.uint8]:
     """Draw one captioned video frame of a world.
 
@@ -178,13 +192,16 @@ def render_frame(
         A heading printed above the caption, such as the rule.
     view
         Camera elevation and azimuth for the views made of cubes.
+    thickness
+        Number of layers to include when a 3D world is drawn as a shadow.
+        The caption's population always counts the whole world.
 
     Returns
     -------
     NDArray[np.uint8]
         The frame as an RGB image.
     """
-    fig = view_world(world, view)
+    fig = view_world(world, view, thickness)
     population = int(np.count_nonzero(world))
     caption = f"generation {generation:4d}   population {population:,}"
     fig.text(0.03, 0.955, title, color="white", fontsize=15)
@@ -193,13 +210,13 @@ def render_frame(
 
 
 def _frames(
-    history: Iterable[World], title: str, view: View, spin: float
-) -> Iterator[tuple[World, int, str, View]]:
+    history: Iterable[World], title: str, view: View, spin: float, thickness: int | None
+) -> Iterator[_FrameArgs]:
     """Pair each world with the arguments `render_frame` needs for it."""
     elevation, azimuth = view
     for generation, world in zip(count(), history):
         turned = (30.0 if azimuth is None else azimuth) + spin * generation
-        yield world, generation, title, (elevation, turned if spin else azimuth)
+        yield world, generation, title, (elevation, turned if spin else azimuth), thickness
 
 
 def write_history(
@@ -209,6 +226,7 @@ def write_history(
     title: str = "",
     view: View = (None, None),
     spin: float = 0.0,
+    thickness: int | None = None,
     workers: int = 1,
 ) -> int:
     """Write a sequence of worlds to an mp4 file, one frame per generation.
@@ -231,6 +249,8 @@ def write_history(
         Starting camera elevation and azimuth for the views made of cubes.
     spin
         Degrees the camera turns about the vertical axis each generation.
+    thickness
+        Number of layers to include when a 3D world is drawn as a shadow.
     workers
         Number of processes drawing frames. Drawing, not simulating, is what
         takes the time, so more workers help up to the number of cores.
@@ -240,7 +260,7 @@ def write_history(
     int
         The number of frames written.
     """
-    frames = _frames(history, title, view, spin)
+    frames = _frames(history, title, view, spin, thickness)
     written = 0
     with imageio.get_writer(savename, fps=fps, quality=8, codec="h264") as writer:
         if workers > 1:
@@ -255,6 +275,6 @@ def write_history(
     return written
 
 
-def _render_packed(args: tuple[World, int, str, View]) -> NDArray[np.uint8]:
+def _render_packed(args: _FrameArgs) -> NDArray[np.uint8]:
     """Call `render_frame` with arguments packed for ``Pool.imap``."""
     return render_frame(*args)

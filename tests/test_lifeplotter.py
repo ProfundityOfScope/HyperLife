@@ -31,8 +31,10 @@ def test_view_world_rejects_other_dimensions() -> None:
         lp.view_world(np.zeros((3,) * 5, dtype=np.uint8))
 
 
-def shadow_pixels(world: World, axis: int = -1) -> NDArray[np.float64]:
-    fig = lp.view_shadow(world, axis)
+def shadow_pixels(
+    world: World, axis: int = -1, thickness: int | None = None
+) -> NDArray[np.float64]:
+    fig = lp.view_shadow(world, axis, thickness)
     pixels = np.asarray(fig.axes[0].images[0].get_array())
     plt.close(fig)
     return pixels
@@ -70,11 +72,11 @@ def test_large_3d_worlds_are_drawn_as_shadows(monkeypatch: pytest.MonkeyPatch) -
 
 def test_frames_spin_the_camera() -> None:
     worlds = [np.zeros((3, 3, 3), dtype=np.uint8)] * 3
-    still = [view for *_, view in lp._frames(worlds, "", (10.0, None), 0.0)]
-    turning = [view for *_, view in lp._frames(worlds, "", (10.0, 40.0), 2.0)]
+    still = [view for *_, view, _ in lp._frames(worlds, "", (10.0, None), 0.0, None)]
+    turning = [view for *_, view, _ in lp._frames(worlds, "", (10.0, 40.0), 2.0, None)]
     assert still == [(10.0, None)] * 3
     assert turning == [(10.0, 40.0), (10.0, 42.0), (10.0, 44.0)]
-    assert [generation for _, generation, *_ in lp._frames(worlds, "", (None, None), 0)] == [
+    assert [generation for _, generation, *_ in lp._frames(worlds, "", (None, None), 0, 5)] == [
         0,
         1,
         2,
@@ -89,3 +91,12 @@ def test_write_history_writes_one_frame_per_world(tmp_path: Path, workers: int) 
     assert life.generation == 3
     with imageio.get_reader(target) as reader:
         assert reader.count_frames() == 4  # type: ignore[attr-defined]
+
+
+def test_shadow_of_a_slab_ignores_deeper_layers() -> None:
+    world = np.zeros((4, 5, 6), dtype=np.uint8)
+    world[1, 2, 1] = 1
+    world[3, 4, 4] = 1
+    pixels = shadow_pixels(world, thickness=3)
+    np.testing.assert_allclose(pixels[1, 2], matplotlib.colormaps[lp.COLORMAP](0.5))
+    np.testing.assert_array_equal(pixels[3, 4], [0, 0, 0, 1])

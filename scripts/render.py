@@ -7,9 +7,9 @@ A 3D rule drawn as cubes, with the camera turning::
 
     python scripts/render.py --size 24 --dim 3 --rule B6/S3-6 --spin 0.6
 
-A large 3D world, drawn as a shadow looking down one axis::
+A large 3D world, drawn as the shadow of a slab 12 layers thick::
 
-    python scripts/render.py --size 256 --dim 3 --rule B6/S3-6 -g 400
+    python scripts/render.py --size 256 --dim 3 --rule B6/S3-6 -g 400 --slab 12
 
 A 4D world::
 
@@ -43,6 +43,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("-s", "--seed", type=int, default=None, help="random seed")
     parser.add_argument("--fps", type=int, default=15, help="frames per second")
     parser.add_argument("--spin", type=float, default=0.0, help="camera degrees per generation")
+    parser.add_argument(
+        "--slab", type=int, default=None, help="layers drawn of a large 3D world; default all"
+    )
     parser.add_argument("-o", "--output", default=None, help="video path; default from settings")
     parser.add_argument(
         "-w", "--workers", type=int, default=os.cpu_count() or 1, help="drawing processes"
@@ -70,6 +73,7 @@ def main() -> None:
         fps=args.fps,
         title=title,
         spin=args.spin,
+        thickness=args.slab,
         workers=args.workers,
     )
     print(f"Wrote {frames} frames to {output} in {time.perf_counter() - start:.0f} s")
