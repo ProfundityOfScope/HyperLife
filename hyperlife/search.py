@@ -167,8 +167,8 @@ def search_seeds(
     birth, survival = Rule.parse(rule).tables(ndim)
 
     boards = np.zeros((len(seeds),) + (side,) * ndim, dtype=np.uint8)
-    corner = tuple(slice((side - n) // 2, (side - n) // 2 + n) for n in seeds.shape[1:])
-    boards[(slice(None), *corner)] = seeds
+    centre = [slice((side - n) // 2, (side - n) // 2 + n) for n in seeds.shape[1:]]
+    boards[tuple([slice(None), *centre])] = seeds
 
     # Boards are re-centred as their patterns drift; `shifts` remembers by how
     # much, so that a pattern's true position can still be followed.
