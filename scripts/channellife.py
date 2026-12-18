@@ -10,7 +10,6 @@ import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 import numpy as np
 from scipy import ndimage
-from gameengine import Conway
 
 def state_function(x):
     return np.piecewise(x, [x==2, x==3], [0, 1, -1])

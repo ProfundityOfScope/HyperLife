@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hyperlife"
+description = "Life-like cellular automata in any number of dimensions"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Seth Bruzewski" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7", "imageio[ffmpeg]>=2.30"]
+scripts = ["hyperlife[plot]", "scipy>=1.10", "tqdm>=4.60"]
+dev = ["hyperlife[plot]", "pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+
+[tool.setuptools]
+packages = ["hyperlife"]
+
+[tool.setuptools.dynamic]
+version = { attr = "hyperlife.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "hyperlife"]
+addopts = "--doctest-modules"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["scripts/channellife.py", "scripts/rulesearch.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "D", "ANN", "SIM", "RUF", "NPY"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "ANN"]
+
+[tool.mypy]
+strict = true
+files = ["hyperlife", "tests"]

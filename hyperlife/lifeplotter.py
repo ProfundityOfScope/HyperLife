@@ -1,181 +1,120 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Fri Jul  2 23:53:12 2021
+"""Matplotlib views of 2D, 3D and 4D worlds, and an mp4 writer.
 
-@author: bruzewskis
+Plotting needs the optional dependencies: ``pip install hyperlife[plot]``.
 """
 
-import numpy as np
-# import matplotlib
-# matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-from matplotlib.colors import Normalize, LogNorm
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+from pathlib import Path
+
 import imageio
-from gameengine import Conway
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import Normalize
+from matplotlib.figure import Figure
+from numpy.typing import NDArray
 
-def view_2d(w, return_draw=False, view=(None,None)):
-    '''
-    This plotting function has been rigged up so it returns an image object
-    that can be encoded into a video file as a frame
+from hyperlife.engine import World
 
-    Parameters
-    ----------
-    w : numpy.ndarray
-        World to be drawn.
+__all__ = ["figure_to_image", "view_2d", "view_3d", "view_4d", "view_world", "write_history"]
 
-    Returns
-    -------
-    image : np.ndarray
-        Reformated array which can be written out.
+View = tuple[float | None, float | None]
+"""Elevation and azimuth of a 3D camera, in degrees; ``None`` keeps the default."""
 
-    '''
-    
-    fig = plt.figure(figsize=(16,9+2/30), dpi=120)
-    
-    ax1 = plt.subplot2grid((1,1),(0,0), fig=fig)
-    ax1.imshow(w&1, cmap='Greys_r')
-    ax1.axis('off')
-    
-    plt.tight_layout()
-    
-    if return_draw:
-        # Used to return the plot as an image array
-        fig.canvas.draw()       # draw the canvas, cache the renderer
-        image = np.array(fig.canvas.buffer_rgba())[:, :, :3]
-        plt.close(fig)
-    
-        return image
-    else:
-        plt.show()
-        
-        return None
+FIGURE_DPI = 120
+FIGURE_SIZE = (16, 9 + 2 / 30)
+"""Inches; 1920 x 1088 pixels, both multiples of 16 as h264 encoders want."""
 
-def view_3d(w, return_draw=False, view=(None,None), aura=False):
-    '''
-    This plotting function has been rigged up so it returns an image object
-    that can be encoded into a video file as a frame
 
-    Parameters
-    ----------
-    w : numpy.ndarray
-        World to be drawn.
+def view_2d(world: World) -> Figure:
+    """Draw a 2D world as an image, living cells in white."""
+    fig, ax = plt.subplots(figsize=FIGURE_SIZE, dpi=FIGURE_DPI, layout="tight")
+    ax.imshow(world, cmap="Greys_r", interpolation="nearest")
+    ax.axis("off")
+    return fig
 
-    Returns
-    -------
-    image : np.ndarray
-        Reformated array which can be written out.
 
-    '''
-    
-    norm = Normalize(vmin=0, vmax=6)
-    colors = plt.cm.viridis(norm(w>>1))
-    
-    fig = plt.figure(figsize=(16,9+2/30), dpi=120)
-    
-    ax = plt.subplot(projection='3d')
-    if aura:
-        colors[:,:,:,3] = 0.3
-        ax.voxels(w>>1, facecolors=colors)
-        
-    ax.voxels(w&1, facecolors='w', edgecolors='k')
-    ax.axis('off')
+def view_3d(world: World, view: View = (None, None)) -> Figure:
+    """Draw a 3D world with one cube per living cell."""
+    fig = plt.figure(figsize=FIGURE_SIZE, dpi=FIGURE_DPI, layout="tight")
+    ax = fig.add_subplot(projection="3d")
+    ax.voxels(world.astype(bool), facecolors="w", edgecolors="k")
+    ax.axis("off")
     ax.view_init(*view)
-    
-    plt.tight_layout()
-    
-    if return_draw:
-        # Used to return the plot as an image array
-        fig.canvas.draw()       # draw the canvas, cache the renderer
-        image = np.array(fig.canvas.buffer_rgba())[:, :, :3]
-        plt.close(fig)
-    
-        return image
-    else:
-        plt.show()
-        
-        return None
+    return fig
 
-def view_4d(w, return_draw=False, view=(None,None)):
-    '''
-    This plotting function has been rigged up so it returns an image object
-    that can be encoded into a video file as a frame
+
+def view_4d(world: World, view: View = (None, None)) -> Figure:
+    """Draw a 4D world as its 3D shadow along the first axis.
+
+    Each column along the first axis collapses to one cube, drawn if any cell
+    in the column is alive and coloured by the position of the first living
+    cell in it.
+    """
+    alive = world.astype(bool)
+    depth = np.argmax(alive, axis=0)
+    colors = matplotlib.colormaps["viridis"](Normalize(vmin=0, vmax=len(world))(depth))
+
+    fig = plt.figure(figsize=FIGURE_SIZE, dpi=FIGURE_DPI, layout="tight")
+    ax = fig.add_subplot(projection="3d")
+    ax.voxels(alive.any(axis=0), facecolors=colors)
+    ax.view_init(*view)
+    return fig
+
+
+def view_world(world: World, view: View = (None, None)) -> Figure:
+    """Draw a 2D, 3D or 4D world with the view that suits its dimension.
 
     Parameters
     ----------
-    w : numpy.ndarray
-        World to be drawn.
+    world
+        The world to draw.
+    view
+        Camera elevation and azimuth for the 3D and 4D views.
 
     Returns
     -------
-    image : np.ndarray
-        Reformated array which can be written out.
-
-    '''
-    
-        
-    shadow = np.argmax(w&1, axis=0)
-    norm = Normalize(vmin=0, vmax=len(w))
-    colors = plt.cm.viridis(norm(shadow))
-    
-    fig = plt.figure(figsize=(16,9+2/30), dpi=120)
-    
-    ax = plt.subplot(projection='3d')
-    ax.voxels(shadow, facecolors=colors)
-    plt.tight_layout()
-    ax.view_init(*view)
-    # plt.axis('off')
-    
-    if return_draw:
-        # Used to return the plot as an image array
-        fig.canvas.draw()       # draw the canvas, cache the renderer
-        image = np.array(fig.canvas.buffer_rgba())[:, :, :3]
-        plt.close(fig)
-    
-        return image
-    else:
-        plt.show()
-        
-        return None
+    Figure
+        The figure, for the caller to show, save or close.
+    """
+    if world.ndim == 2:
+        return view_2d(world)
+    if world.ndim == 3:
+        return view_3d(world, view)
+    if world.ndim == 4:
+        return view_4d(world, view)
+    raise ValueError(f"no view for a {world.ndim}D world; only 2D, 3D and 4D can be drawn")
 
 
+def figure_to_image(fig: Figure) -> NDArray[np.uint8]:
+    """Render a figure to an RGB image array and close it."""
+    fig.canvas.draw()
+    image = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()  # type: ignore[attr-defined]
+    plt.close(fig)
+    return image
 
-def view_world(w, return_draw=False, **kwargs):
-    
-    if w.ndim == 2:
-        drawing = view_2d(w, return_draw, **kwargs)
-    elif w.ndim == 3:
-        drawing = view_3d(w, return_draw, **kwargs)
-    elif w.ndim == 4:
-        drawing = view_4d(w, return_draw, **kwargs)
-    else:
-        print("I have no idea what this is")
-        drawing = None
-        
-    return drawing
 
-def write_history(history, savename, fps=5):
-    if not savename is None:
-        kwargs = {'fps':fps, 'quality':9, 'codec':'h264'}
-        with imageio.get_writer(savename, **kwargs) as writer:
-            for world in history:
-                im = view_world(world, True)
-                writer.append_data(im)
+def write_history(
+    history: Iterable[World],
+    savename: str | Path,
+    fps: int = 5,
+    draw: Callable[[World], Figure] = view_world,
+) -> None:
+    """Write a sequence of worlds to an mp4 file, one frame per generation.
 
-if __name__=='__main__':
-    # c = Conway((20,)*4, 0.2, rule=(5,6,8,8))
-    # c.run_world(30)
-    # view_world(c.world)
-    
-    # for i in range(len(c.history)):
-    #     view_world(c.history[i])
-    
-    p = 1e-2
-    w = np.random.choice(np.array([0,1], dtype=int), tuple([10]*3), p=[1-p,p])
-    c = Conway((100, 100), 0.1, (2,3,3,3))
-    print('Running')
-    c.run_world(100)
-    w = c.world
-    print('Drawing')
-    view_world(w)
-    write_history(c.history, 'simple2dtest.mp4')
+    Parameters
+    ----------
+    history
+        The worlds to draw, in order, such as ``Conway.history``.
+    savename
+        Path of the video to write.
+    fps
+        Frames per second.
+    draw
+        Function that turns one world into a figure.
+    """
+    with imageio.get_writer(savename, fps=fps, quality=9, codec="h264") as writer:
+        for world in history:
+            writer.append_data(figure_to_image(draw(world)))  # type: ignore[attr-defined]
