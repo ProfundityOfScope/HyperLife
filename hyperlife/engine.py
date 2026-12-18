@@ -8,7 +8,7 @@ is a handful of numpy passes whatever the dimension.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import TypeAlias
 
 import numpy as np
@@ -178,6 +178,28 @@ class Conway:
             if not self.world.any() or np.array_equal(self.world, previous):
                 return done + 1
         return generations
+
+    def evolve(self, generations: int) -> Iterator[World]:
+        """Yield the current world, then each of the next ``generations``.
+
+        Unlike `run` this never stops early, and it hands worlds over one at
+        a time, which suits drawing a long run of a large world with
+        ``keep_history`` off.
+
+        Parameters
+        ----------
+        generations
+            How many generations to advance.
+
+        Yields
+        ------
+        World
+            ``generations + 1`` worlds, starting with the current one.
+        """
+        yield self.world
+        for _ in range(generations):
+            self.step()
+            yield self.world
 
     def unique_name(self) -> str:
         """Return a file-name-safe label built from the world's settings."""
