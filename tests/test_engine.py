@@ -210,3 +210,13 @@ def test_unique_name_and_repr() -> None:
     life = Conway(shape=(5, 6, 7), prob=0.25, rule=(10, 12, 5, 5), seed=0)
     assert life.unique_name() == "world_n5x6x7_d3_p25_B5_S10-12"
     assert repr(life).startswith("Conway(shape=(5, 6, 7), rule='B5/S10-12', generation=0")
+
+
+def test_evolve_yields_the_start_and_every_generation() -> None:
+    life = Conway(world=place(["##", "##"], (6, 6)), keep_history=False)
+    worlds = list(life.evolve(3))
+    assert len(worlds) == 4
+    assert life.generation == 3
+    assert worlds[-1] is life.world
+    for world in worlds:
+        np.testing.assert_array_equal(world, worlds[0])

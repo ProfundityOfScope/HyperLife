@@ -32,7 +32,8 @@ A rule is a string such as `"B3/S23"`, or `"B6-8/S5,9-11"` once counts pass
 - `hyperlife/engine.py`: the vectorised engine, `Conway`, `step`, `count_neighbours`
 - `hyperlife/rules.py`: `Rule` and its notations
 - `hyperlife/lifeplotter.py`: 2D, 3D and 4D views and an mp4 writer
-- `scripts/`: rule sweeps and rendering examples
+- `scripts/render.py`: run a world and write it to an mp4 (`--help` for examples)
+- `scripts/`: also a rule sweep and a coupled-channel experiment
 - `cpp/`: an experimental C++ port of 2D Life
 
 ## Develop
