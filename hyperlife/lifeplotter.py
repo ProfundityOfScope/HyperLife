@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import imageio
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import Normalize
@@ -54,7 +55,7 @@ def view_4d(world: World, view: View = (None, None)) -> Figure:
     """
     alive = world.astype(bool)
     depth = np.argmax(alive, axis=0)
-    colors = plt.cm.viridis(Normalize(vmin=0, vmax=len(world))(depth))
+    colors = matplotlib.colormaps["viridis"](Normalize(vmin=0, vmax=len(world))(depth))
 
     fig = plt.figure(figsize=FIGURE_SIZE, dpi=FIGURE_DPI, layout="tight")
     ax = fig.add_subplot(projection="3d")
