@@ -22,7 +22,7 @@ World: TypeAlias = NDArray[np.uint8]
 """An array of cells, 1 for alive and 0 for dead."""
 
 
-def count_neighbours(world: World) -> World:
+def count_neighbours(world: World, stacked: bool = False) -> World:
     """Count the living Moore neighbours of every cell on a torus.
 
     The neighbourhood of a cell is the ``3**ndim`` block centred on it. A sum
@@ -34,6 +34,10 @@ def count_neighbours(world: World) -> World:
     ----------
     world
         Cells as 0s and 1s, with every axis at least 3 long.
+    stacked
+        Treat ``world`` as a stack of independent worlds along its first
+        axis: cells are neighbours only within their own world. This steps
+        thousands of small worlds in one pass.
 
     Returns
     -------
@@ -41,20 +45,29 @@ def count_neighbours(world: World) -> World:
         The number of living neighbours of each cell.
     """
     total = world
-    for axis in range(world.ndim):
+    for axis in range(int(stacked), world.ndim):
         total = np.roll(total, 1, axis) + total + np.roll(total, -1, axis)
     return total - world
 
 
-def step(world: World, rule: Rule) -> World:
-    """Return the next generation of ``world`` under ``rule``."""
-    birth, survival = rule.tables(world.ndim)
-    return _apply(world, birth, survival)
+def step(world: World, rule: Rule, stacked: bool = False) -> World:
+    """Return the next generation of ``world`` under ``rule``.
+
+    With ``stacked``, ``world`` is a stack of independent worlds along its
+    first axis, as in `count_neighbours`.
+    """
+    birth, survival = rule.tables(world.ndim - int(stacked))
+    return _apply(world, birth, survival, stacked)
 
 
-def _apply(world: World, birth: NDArray[np.bool_], survival: NDArray[np.bool_]) -> World:
+def _apply(
+    world: World,
+    birth: NDArray[np.bool_],
+    survival: NDArray[np.bool_],
+    stacked: bool = False,
+) -> World:
     """Advance one generation using a rule's lookup tables."""
-    neighbours = count_neighbours(world)
+    neighbours = count_neighbours(world, stacked)
     alive = np.where(world, survival[neighbours], birth[neighbours])
     return alive.astype(np.uint8)
 
