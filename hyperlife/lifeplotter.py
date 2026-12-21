@@ -168,7 +168,7 @@ def view_world(world: World, view: View = (None, None), thickness: int | None = 
 def figure_to_image(fig: Figure) -> NDArray[np.uint8]:
     """Render a figure to an RGB image array and close it."""
     fig.canvas.draw()
-    image = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()  # type: ignore[attr-defined]
+    image = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()  # type: ignore[attr-defined, unused-ignore]
     plt.close(fig)
     return image
 
@@ -266,11 +266,11 @@ def write_history(
         if workers > 1:
             with multiprocessing.Pool(workers) as pool:
                 for image in pool.imap(_render_packed, frames):
-                    writer.append_data(image)  # type: ignore[attr-defined]
+                    writer.append_data(image)  # type: ignore[attr-defined, unused-ignore]
                     written += 1
         else:
             for image in map(_render_packed, frames):
-                writer.append_data(image)  # type: ignore[attr-defined]
+                writer.append_data(image)  # type: ignore[attr-defined, unused-ignore]
                 written += 1
     return written
 
