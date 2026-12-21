@@ -34,6 +34,9 @@ A rule is a string such as `"B3/S23"`, or `"B6-8/S5,9-11"` once counts pass
 - `hyperlife/lifeplotter.py`: 2D, 3D and 4D views and an mp4 writer
 - `hyperlife/search.py`: glider search by running small random seeds on empty boards
 - `scripts/glidersearch.py`: run that search for a rule and list what it finds
+- `hyperlife/metrics.py`: scores for a rule: how a random soup ends (`run_soup`) and whether
+  a small clump in empty space ignites (`run_clump`)
+- `scripts/scorerule.py`: print those scores for one rule
 - `scripts/render.py`: run a world and write it to an mp4 (`--help` for examples)
 - `scripts/`: also a rule sweep and a coupled-channel experiment
 - `cpp/`: an experimental C++ port of 2D Life
